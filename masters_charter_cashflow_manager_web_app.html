@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master's Charter Cashflow Manager — Complete Functional Build</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Poppins', sans-serif; }
+    .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .card-shadow { box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+    .account-card { transition: all 0.3s ease; }
+    .account-card:hover { transform: translateY(-5px); }
+    .no-scrollbar::-webkit-scrollbar{ display:none; }
+    .no-scrollbar{ -ms-overflow-style:none; scrollbar-width:none; }
+    .due-label { font-size: 1.25rem; font-weight: 700; color: #2563eb; } /* bigger, bold, blue */
+    .chart-canvas { width:100% !important; height:260px !important; }
+    dialog { border: none; border-radius: 1rem; padding: 0; width: 100%; max-width: 40rem; }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+  <!-- Header -->
+  <div class="gradient-bg text-white py-8">
+    <div class="container mx-auto px-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-4xl font-bold mb-2">💼 Master's Charter Cashflow Manager</h1>
+          <p class="text-blue-100">Professional multi-account expense tracking with visual analytics</p>
+        </div>
+        <div class="text-right flex items-center gap-4">
+          <button id="settingsBtn" class="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg font-medium transition-all flex items-center gap-2">⚙️ Settings</button>
+          <div>
+            <div class="text-sm opacity-90">Today's Date</div>
+            <div class="text-xl font-semibold" id="currentDate"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container mx-auto px-6 py-8 max-w-7xl">
+    <!-- Account Type Dashboards -->
+    <div class="mb-8">
+      <div class="flex gap-4 mb-6 overflow-x-auto no-scrollbar">
+        <button data-dash="all" class="dash-btn px-6 py-3 bg-blue-600 text-white rounded-lg font-medium whitespace-nowrap">📊 All Accounts</button>
+        <button data-dash="checking" class="dash-btn px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium whitespace-nowrap hover:bg-gray-300">🏦 Checking</button>
+        <button data-dash="savings" class="dash-btn px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium whitespace-nowrap hover:bg-gray-300">💰 Savings</button>
+        <button data-dash="credit" class="dash-btn px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium whitespace-nowrap hover:bg-gray-300">💳 Credit</button>
+        <button data-dash="investment" class="dash-btn px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium whitespace-nowrap hover:bg-gray-300">📈 Investment</button>
+      </div>
+      <div id="accountCardsContainer" class="grid gap-6"></div>
+    </div>
+
+    <!-- Overview Cards -->
+    <div class="grid md:grid-cols-4 gap-6 mb-8">
+      <div class="bg-white rounded-2xl card-shadow p-6 text-center">
+        <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3"><span class="text-2xl">💰</span></div>
+        <div class="text-sm text-gray-500 mb-1">Total Balance</div>
+        <div id="totalBalance" class="text-2xl font-bold text-blue-600">$0.00</div>
+      </div>
+      <div class="bg-white rounded-2xl card-shadow p-6 text-center">
+        <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-3"><span class="text-2xl">📊</span></div>
+        <div class="text-sm text-gray-500 mb-1">Total Expenses</div>
+        <div id="totalExpensesCard" class="text-2xl font-bold text-red-600">$0.00</div>
+      </div>
+      <div class="bg-white rounded-2xl card-shadow p-6 text-center">
+        <div class="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-3"><span class="text-2xl">✅</span></div>
+        <div class="text-sm text-gray-500 mb-1">Applied Expenses</div>
+        <div id="appliedExpensesCard" class="text-2xl font-bold text-orange-600">$0.00</div>
+      </div>
+      <div class="bg-white rounded-2xl card-shadow p-6 text-center">
+        <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-3"><span class="text-2xl">🎯</span></div>
+        <div class="text-sm text-gray-500 mb-1">Net Balance</div>
+        <div id="netBalance" class="text-2xl font-bold text-purple-600">$0.00</div>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-8">
+      <!-- Expenses Column -->
+      <div class="lg:col-span-2 bg-white rounded-2xl card-shadow p-6">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-2xl font-bold text-gray-800">📋 Fixed Monthly Expenses</h2>
+          <div class="flex gap-2">
+            <button id="includeAllBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">Apply All</button>
+            <button id="excludeAllBtn" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">Clear All</button>
+          </div>
+        </div>
+        <!-- Add Expense -->
+        <div class="bg-gradient-to-r from-gray-50 to-blue-50 p-4 rounded-xl mb-4">
+          <h3 class="font-semibold text-gray-700 mb-3">➕ Add New Expense</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+            <input type="text" id="expenseName" placeholder="Expense name" class="px-3 py-2 border rounded-lg text-sm">
+            <input type="text" id="expenseDescription" placeholder="Description (optional)" class="px-3 py-2 border rounded-lg text-sm">
+            <input type="number" id="expenseAmount" placeholder="Amount" class="px-3 py-2 border rounded-lg text-sm">
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
+            <input type="number" id="expenseDay" placeholder="Due day (1-31)" min="1" max="31" class="px-3 py-2 border rounded-lg text-sm">
+            <select id="expenseAccount" class="px-3 py-2 border rounded-lg text-sm"></select>
+            <input type="text" id="expenseCategory" placeholder="Category (e.g., Rent, Utilities)" class="px-3 py-2 border rounded-lg text-sm">
+          </div>
+          <button id="addExpenseBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg w-full text-sm">Add Expense</button>
+        </div>
+        <!-- Expenses List -->
+        <div id="expensesList" class="space-y-4 max-h-96 overflow-y-auto no-scrollbar"></div>
+
+        <!-- Monthly Ledger Panel (static in DOM to avoid race) -->
+        <div id="monthlyLedger" class="mt-6 bg-white rounded-2xl card-shadow p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-lg font-semibold text-gray-800">📒 Monthly Cleared Payments</h3>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="ledgerMonthSelect" class="px-3 py-2 border rounded-lg text-sm"></select>
+              <select id="ledgerAccountFilter" class="px-3 py-2 border rounded-lg text-sm"><option value="all">All accounts</option></select>
+              <select id="ledgerCategoryFilter" class="px-3 py-2 border rounded-lg text-sm"><option value="all">All categories</option></select>
+              <button id="exportLedgerCsvBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm">Export CSV</button>
+              <button id="undoAllBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-3 py-2 rounded-lg text-sm">Undo All (month/filter)</button>
+            </div>
+          </div>
+          <div id="ledgerSummary" class="mb-3 text-sm text-gray-700"></div>
+          <div id="monthlyLedgerBody" class="space-y-2 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Charts + Daily Column -->
+      <div class="space-y-6">
+        <div class="bg-white rounded-2xl card-shadow p-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">📈 Balance Overview</h3>
+          <canvas id="balanceChart" class="chart-canvas"></canvas>
+        </div>
+        <div class="bg-white rounded-2xl card-shadow p-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">🥧 Expense Distribution</h3>
+          <canvas id="expenseChart" class="chart-canvas"></canvas>
+        </div>
+        <div class="bg-white rounded-2xl card-shadow p-6">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-lg font-semibold text-gray-800">📅 Daily Balance</h3>
+            <div class="flex gap-2">
+              <input id="dailyInput" type="number" step="0.01" class="px-3 py-2 border rounded-lg w-36" placeholder="Amount" />
+              <button id="saveDailyBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-lg">Save Today</button>
+            </div>
+          </div>
+          <canvas id="dailyChart" class="chart-canvas"></canvas>
+          <p class="text-xs text-gray-500 mt-2">Tip: The input defaults to the current total balance. Change it to match your bank statement, then click Save Today.</p>
+        </div>
+        <div class="bg-white rounded-2xl card-shadow p-6">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">⚡ Quick Actions</h3>
+          <div class="space-y-3">
+            <button id="exportBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-lg font-medium">📄 Export Data</button>
+            <button id="resetBtn" class="w-full bg-red-600 hover:bg-red-700 text-white py-3 rounded-lg font-medium">🔄 Reset All</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal (overlay) -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl card-shadow max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+      <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+        <h2 class="text-2xl font-bold text-gray-800">⚙️ Account Settings</h2>
+        <button id="closeSettings" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+      </div>
+      <div class="p-6">
+        <div class="mb-6 flex border-b border-gray-200">
+          <button id="addTab" class="px-6 py-3 font-medium text-blue-600 border-b-2 border-blue-600">➕ Add Account</button>
+          <button id="manageTab" class="px-6 py-3 font-medium text-gray-500 hover:text-gray-700">🏦 Manage Accounts</button>
+        </div>
+        <div id="addAccountTab" class="bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-xl">
+          <h3 class="text-lg font-semibold text-gray-800 mb-4">Create New Bank Account</h3>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <input type="text" id="newAccountName" placeholder="Account Name (e.g., Chase Checking)" class="px-4 py-3 border rounded-lg">
+            <select id="newAccountType" class="px-4 py-3 border rounded-lg">
+              <option value="">Select Account Type</option>
+              <option value="checking">Checking Account</option>
+              <option value="savings">Savings Account</option>
+              <option value="credit">Credit Card</option>
+              <option value="investment">Investment Account</option>
+            </select>
+            <input type="text" id="newBankName" placeholder="Bank Name" class="px-4 py-3 border rounded-lg">
+            <input type="text" id="newAccountNumber" placeholder="Account Number (mask ok)" class="px-4 py-3 border rounded-lg">
+            <input type="text" id="newRoutingNumber" placeholder="Routing Number (optional)" class="px-4 py-3 border rounded-lg">
+            <input type="number" id="newAccountBalance" placeholder="Current Balance" step="0.01" class="px-4 py-3 border rounded-lg">
+          </div>
+          <button id="createAcctBtn" class="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6 py-3 rounded-lg font-medium w-full">Create Account</button>
+        </div>
+        <div id="manageAccountsTab" class="hidden">
+          <div id="accountsList" class="space-y-4"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Account Modal -->
+  <dialog id="editAccountModal" class="backdrop:bg-black/50">
+    <div class="p-6 border-b flex justify-between items-center">
+      <h3 class="text-xl font-bold">✏️ Edit Account</h3>
+      <button id="closeEdit" class="text-2xl">×</button>
+    </div>
+    <div class="p-6 space-y-4">
+      <input id="editAcctId" type="hidden" />
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <input id="editAcctName" class="px-3 py-2 border rounded-lg" placeholder="Account Name" />
+        <select id="editAcctType" class="px-3 py-2 border rounded-lg">
+          <option value="checking">Checking</option>
+          <option value="savings">Savings</option>
+          <option value="credit">Credit</option>
+          <option value="investment">Investment</option>
+        </select>
+        <input id="editBank" class="px-3 py-2 border rounded-lg" placeholder="Bank Name" />
+        <input id="editAcctNum" class="px-3 py-2 border rounded-lg" placeholder="Account Number (mask ok)" />
+        <input id="editRouting" class="px-3 py-2 border rounded-lg" placeholder="Routing (optional)" />
+        <input id="editBalance" type="number" step="0.01" class="px-3 py-2 border rounded-lg" placeholder="Current Balance" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="saveEditBtn" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg">Save</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = 'mc_cashflow_accounts_final_v1';
+    const $ = (s)=>document.querySelector(s);
+
+    const state = {
+      accounts: {
+        1: { id:1, name: 'Primary Account', balance: 0, accountNumber: '****1234', bankName: 'Sample Bank', routingNumber: '123456789', type: 'checking' },
+        2: { id:2, name: 'Savings Account', balance: 0, accountNumber: '****5678', bankName: 'Sample Bank', routingNumber: '123456789', type: 'savings' }
+      },
+      nextAccountId: 3,
+      expenses: [
+        { id: 1, name: 'Rent', description: 'Monthly apartment rent', amount: 1200, day: 1, applied: false, account: 1, category: 'Housing' },
+        { id: 2, name: 'Internet', description: 'Fiber internet service', amount: 80, day: 5, applied: false, account: 1, category: 'Utilities' },
+        { id: 3, name: 'Phone Bill', description: 'Mobile phone plan', amount: 45, day: 10, applied: false, account: 2, category: 'Utilities' },
+        { id: 4, name: 'Insurance', description: 'Auto insurance premium', amount: 150, day: 15, applied: false, account: 1, category: 'Insurance' }
+      ],
+      nextExpenseId: 5,
+      currentDashboard: 'all',
+      dailyLog: [], // {date: 'YYYY-MM-DD', total}
+      ledger: {}    // { 'YYYY-MM': [ {date, expenseId, name, amount, accountId, accountName, category} ] }
+    };
+    let selectedMonth = null;
+
+    function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function load(){ try{ const raw=localStorage.getItem(STORAGE_KEY); if(raw){ const data=JSON.parse(raw); Object.assign(state, data); } }catch(e){ console.warn('Load failed', e); } }
+
+    // Helpers
+    const typeIcon = { checking:'🏦', savings:'💰', credit:'💳', investment:'📈' };
+    const typePill = { checking:'bg-blue-100 text-blue-600', savings:'bg-green-100 text-green-600', credit:'bg-red-100 text-red-600', investment:'bg-purple-100 text-purple-600' };
+    const money = (n)=>`$${(Number(n||0)).toFixed(2)}`;
+    function ordinal(day){ if(day>=11 && day<=13) return 'th'; switch(day%10){ case 1:return 'st'; case 2:return 'nd'; case 3:return 'rd'; default:return 'th'; } }
+    function todayISO(){ return new Date().toISOString().slice(0,10); }
+    function monthKey(){ const d=new Date(); return d.getFullYear()+ '-' + String(d.getMonth()+1).padStart(2,'0'); }
+
+    // Settings Modal
+    function openSettings(){ $('#settingsModal').classList.remove('hidden'); renderAccountsList(); }
+    function closeSettings(){ $('#settingsModal').classList.add('hidden'); }
+    function switchTab(tab){
+      const addBtn = $('#addTab'); const manageBtn = $('#manageTab');
+      const addPane = $('#addAccountTab'); const managePane = $('#manageAccountsTab');
+      if(tab==='add'){ addBtn.className='px-6 py-3 font-medium text-blue-600 border-b-2 border-blue-600'; manageBtn.className='px-6 py-3 font-medium text-gray-500 hover:text-gray-700'; addPane.classList.remove('hidden'); managePane.classList.add('hidden'); }
+      else { manageBtn.className='px-6 py-3 font-medium text-blue-600 border-b-2 border-blue-600'; addBtn.className='px-6 py-3 font-medium text-gray-500 hover:text-gray-700'; managePane.classList.remove('hidden'); addPane.classList.add('hidden'); }
+    }
+
+    // Account CRUD
+    function addNewAccount(){
+      const name = $('#newAccountName').value.trim();
+      const type = ($('#newAccountType').value || 'checking').toLowerCase();
+      const bankName = $('#newBankName').value.trim();
+      const accountNumber = $('#newAccountNumber').value.trim();
+      const routingNumber = $('#newRoutingNumber').value.trim();
+      const balance = parseFloat($('#newAccountBalance').value);
+      if(!name || !bankName || !accountNumber){ alert('Please fill Name, Bank, and Account Number'); return; }
+      const id = state.nextAccountId++;
+      state.accounts[id] = { id, name, type, bankName, accountNumber, routingNumber, balance: isNaN(balance)?0:balance };
+      ['#newAccountName','#newAccountType','#newBankName','#newAccountNumber','#newRoutingNumber','#newAccountBalance'].forEach(s=>{ const el=$(s); if(el) el.value=''; });
+      switchTab('manage');
+      save(); renderAccountsList(); renderAccountCards(); refreshKPIs(); refreshAllCharts(); updateExpenseAccountOptions(); presetDailyInput();
+    }
+    function openEditAccount(id){ const a=state.accounts[id]; if(!a) return; $('#editAcctId').value=id; $('#editAcctName').value=a.name||''; $('#editAcctType').value=a.type||'checking'; $('#editBank').value=a.bankName||''; $('#editAcctNum').value=a.accountNumber||''; $('#editRouting').value=a.routingNumber||''; $('#editBalance').value=a.balance??0; const dlg=$('#editAccountModal'); if(dlg && dlg.showModal) dlg.showModal(); else dlg.classList.remove('hidden'); }
+    function closeEdit(){ const dlg=$('#editAccountModal'); if(dlg && dlg.close) dlg.close(); else dlg.classList.add('hidden'); }
+    function saveEditAccount(){
+      const id = Number($('#editAcctId').value); const a = state.accounts[id]; if(!a){ closeEdit(); return; }
+      const name=$('#editAcctName').value.trim(); const type=$('#editAcctType').value; const bank=$('#editBank').value.trim(); const num=$('#editAcctNum').value.trim(); const routing=$('#editRouting').value.trim(); const bal=parseFloat($('#editBalance').value);
+      if(!name||!bank||!num){ alert('Name, Bank, Account # required'); return; }
+      Object.assign(a,{ name, type, bankName:bank, accountNumber:num, routingNumber:routing, balance:isNaN(bal)?0:bal });
+      save(); renderAccountsList(); renderAccountCards(); refreshKPIs(); refreshAllCharts(); updateExpenseAccountOptions(); presetDailyInput(); closeEdit();
+    }
+    function deleteAccount(id){ if(Object.keys(state.accounts).length<=1){ alert('At least one account is required.'); return; } if(!confirm('Delete this account and its linked expenses?')) return; delete state.accounts[id]; state.expenses = state.expenses.filter(e=>e.account!==id); save(); renderAccountsList(); renderAccountCards(); renderExpenses(); refreshKPIs(); refreshAllCharts(); updateExpenseAccountOptions(); presetDailyInput(); }
+
+    // Account Cards
+    function getTypeIcon(type){ return ({ all:'📊', checking:'🏦', savings:'💰', credit:'💳', investment:'📈' })[type] || '🏦'; }
+    function getTypeColorClass(type){ return ({ checking:'bg-blue-100 text-blue-600', savings:'bg-green-100 text-green-600', credit:'bg-red-100 text-red-600', investment:'bg-purple-100 text-purple-600' })[type] || 'bg-gray-100 text-gray-600'; }
+    function updateExpenseAccountOptions(){ const sel=$('#expenseAccount'); if(!sel) return; sel.innerHTML=''; Object.values(state.accounts).forEach(a=>{ const opt=document.createElement('option'); opt.value=a.id; opt.textContent=a.name; sel.appendChild(opt); }); }
+    function switchDashboard(type){ state.currentDashboard=type; document.querySelectorAll('.dash-btn').forEach(b=> b.className='dash-btn px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium whitespace-nowrap hover:bg-gray-300'); document.querySelector(`.dash-btn[data-dash="${type}"]`).className='dash-btn px-6 py-3 bg-blue-600 text-white rounded-lg font-medium whitespace-nowrap'; renderAccountCards(); }
+    function renderAccountCards(){
+      const container = $('#accountCardsContainer'); container.innerHTML = '';
+      let ids = Object.keys(state.accounts); if(state.currentDashboard!=='all'){ ids = ids.filter(id=> state.accounts[id].type===state.currentDashboard); }
+      if(ids.length===0){ const empty=document.createElement('div'); empty.className='col-span-full text-center py-12 text-gray-500'; const icon=state.currentDashboard==='all'?'📊':(typeIcon[state.currentDashboard]||'🏦'); empty.innerHTML=`<div class="text-6xl mb-4">${icon}</div><div class="text-xl font-medium mb-2">No ${state.currentDashboard==='all'?'':state.currentDashboard} accounts yet</div><div class="text-sm">Create a new account in Settings</div>`; container.appendChild(empty); return; }
+      const gridClass = ids.length===1 ? 'grid-cols-1 max-w-2xl mx-auto' : (ids.length===2 ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'); container.className = `grid gap-6 ${gridClass}`;
+      ids.forEach(id=>{ const a=state.accounts[id]; const card=document.createElement('div'); card.className='bg-white rounded-2xl card-shadow p-6 account-card'; card.innerHTML=`
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-full ${getTypeColorClass(a.type)} flex items-center justify-center">${getTypeIcon(a.type)}</div>
+              <div>
+                <div class="text-lg font-bold text-gray-800">${a.name}</div>
+                <div class="text-sm text-gray-500">${a.bankName}</div>
+                <div class="text-xs text-gray-400">${a.accountNumber}</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-gray-500 mb-1">Balance</div>
+              <div class="text-2xl font-bold ${a.balance>=0?'text-green-600':'text-red-600'}">${money(a.balance)}</div>
+              <div class="text-xs px-2 py-1 ${getTypeColorClass(a.type)} rounded-full mt-1">${a.type.charAt(0).toUpperCase()+a.type.slice(1)}</div>
+            </div>
+          </div>
+          <div class="flex gap-3">
+            <input type="number" id="accountInput${id}" placeholder="Update balance" step="0.01" class="flex-1 px-4 py-3 border rounded-xl text-sm">
+            <button data-id="${id}" class="acctUpdate bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-medium text-sm">Update</button>
+            <button onclick="openEditAccount(${id})" class="px-3 py-2 rounded-xl bg-gray-200 hover:bg-gray-300 text-sm">Edit</button>
+            <button onclick="deleteAccount(${id})" class="px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm">Delete</button>
+          </div>`; container.appendChild(card); });
+      container.querySelectorAll('.acctUpdate').forEach(btn=> btn.addEventListener('click',()=>{ const id=Number(btn.getAttribute('data-id')); const v=parseFloat(document.getElementById('accountInput'+id).value); state.accounts[id].balance=isNaN(v)?0:v; save(); renderAccountCards(); refreshKPIs(); refreshAllCharts(); presetDailyInput(); }));
+      updateExpenseAccountOptions();
+    }
+
+    // Expenses
+    function addExpense(){ const name=$('#expenseName').value.trim(); const description=$('#expenseDescription').value.trim(); const amount=parseFloat($('#expenseAmount').value); const day=parseInt($('#expenseDay').value); const account=Number($('#expenseAccount').value); const category=($('#expenseCategory').value||'Uncategorized').trim()||'Uncategorized'; if(!name||!(amount>0)||!(day>=1&&day<=31)){ alert('Please fill name, amount>0, day 1–31'); return; } state.expenses.push({ id: state.nextExpenseId++, name, description, amount, day, applied:false, account, category }); ['#expenseName','#expenseDescription','#expenseAmount','#expenseDay','#expenseCategory'].forEach(s=>$(s).value=''); save(); renderExpenses(); refreshKPIs(); refreshAllCharts(); }
+    function toggleExpense(id){ const e=state.expenses.find(x=>x.id===id); if(!e) return; e.applied=!e.applied; save(); refreshKPIs(); refreshAllCharts(); renderExpenses(); }
+    function deleteExpense(id){ state.expenses=state.expenses.filter(e=>e.id!==id); save(); renderExpenses(); refreshKPIs(); refreshAllCharts(); }
+    function applyAllExpenses(){ state.expenses.forEach(e=> e.applied=true); save(); renderExpenses(); refreshKPIs(); refreshAllCharts(); }
+    function clearAllExpenses(){ state.expenses.forEach(e=> e.applied=false); save(); renderExpenses(); refreshKPIs(); refreshAllCharts(); }
+
+    function isClearedThisMonth(expenseId){ const key=monthKey(); const arr=state.ledger[key]||[]; return arr.some(r=> r.expenseId===expenseId); }
+    function clearExpensePayment(expenseId){ const exp=state.expenses.find(e=>e.id===expenseId); if(!exp) return; if(isClearedThisMonth(expenseId)) return; const acct=state.accounts[exp.account]; if(acct){ acct.balance=Number(acct.balance||0)-Number(exp.amount||0); } const key=monthKey(); if(!state.ledger[key]) state.ledger[key]=[]; state.ledger[key].push({ date: todayISO(), expenseId: exp.id, name: exp.name, amount: Number(exp.amount||0), accountId: exp.account, accountName: acct?acct.name:'(deleted)', category: exp.category||'Uncategorized' }); save(); renderExpenses(); renderAccountCards(); refreshKPIs(); refreshAllCharts(); renderMonthlyLedger(); }
+
+    function renderExpenses(){ const container=$('#expensesList'); container.innerHTML=''; state.expenses.sort((a,b)=>a.day-b.day).forEach(expense=>{ const accountName=state.accounts[expense.account]?.name||'(deleted)'; const cleared=isClearedThisMonth(expense.id); const div=document.createElement('div'); div.className=`p-3 border rounded-lg ${expense.applied?'bg-green-50 border-green-200':'bg-gray-50 border-gray-200'} hover:shadow-sm`; div.innerHTML=`
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <input type="checkbox" ${expense.applied?'checked':''} data-id="${expense.id}" class="expChk w-4 h-4 text-blue-600 rounded" title="Include in net">
+              <div>
+                <div class="font-semibold text-gray-800">${expense.name}</div>
+                ${expense.description?`<div class='text-xs text-gray-500'>${expense.description}</div>`:''}
+                <div class="due-label">Due: ${expense.day}${ordinal(expense.day)} <span class="font-normal text-gray-600">• ${accountName}</span></div>
+                <div class="mt-1 text-xs inline-flex items-center gap-2"><span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100">${expense.category||'Uncategorized'}</span></div>
+                <label class="mt-2 inline-flex items-center gap-2 text-sm ${cleared?'text-green-700':'text-gray-700'}">
+                  <input type="checkbox" ${cleared?'checked disabled':''} data-id="${expense.id}" class="clearChk w-4 h-4 rounded" title="Mark cleared in bank">
+                  <span>${cleared? 'Cleared this month' : 'Mark as cleared in bank'}</span>
+                </label>
+              </div>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="font-bold text-lg ${expense.applied?'text-green-600':'text-gray-800'}">${money(expense.amount)}</span>
+              <button data-id="${expense.id}" class="delExp text-red-500 hover:text-red-700 p-1 hover:bg-red-50 rounded text-sm">🗑️</button>
+            </div>
+          </div>`; container.appendChild(div); }); container.querySelectorAll('.expChk').forEach(chk=> chk.addEventListener('change',()=>{ const id=Number(chk.getAttribute('data-id')); toggleExpense(id); })); container.querySelectorAll('.delExp').forEach(btn=> btn.addEventListener('click',()=>{ const id=Number(btn.getAttribute('data-id')); deleteExpense(id); })); container.querySelectorAll('.clearChk').forEach(chk=> chk.addEventListener('change',()=>{ const id=Number(chk.getAttribute('data-id')); clearExpensePayment(id); })); }
+
+    // Monthly Ledger
+    function getLedgerMonths(){ return Object.keys(state.ledger||{}).sort().reverse(); }
+    function setSelectedMonthIfNeeded(){ if(!selectedMonth){ selectedMonth = monthKey(); } if(!(state.ledger[selectedMonth])){ const months=getLedgerMonths(); selectedMonth = months[0] || monthKey(); } }
+    function populateLedgerAccountFilter(){ const sel=$('#ledgerAccountFilter'); if(!sel) return; const current=sel.value||'all'; const ids=new Set(); Object.values(state.accounts).forEach(a=> ids.add(String(a.id))); Object.values(state.ledger||{}).forEach(arr=>{ (arr||[]).forEach(x=> ids.add(String(x.accountId))); }); const options=['<option value="all">All accounts</option>', ...Array.from(ids).sort().map(id=>{ const name=state.accounts[id]?.name||'(deleted #'+id+')'; return `<option value="${id}">${name}</option>`; })]; sel.innerHTML=options.join(''); sel.value=current===''?'all':current; sel.onchange=()=> renderMonthlyLedger(); }
+    function populateLedgerCategoryFilter(){ const sel=$('#ledgerCategoryFilter'); if(!sel) return; const current=sel.value||'all'; const cats=new Set(['Uncategorized']); (state.expenses||[]).forEach(e=> cats.add((e.category||'Uncategorized'))); Object.values(state.ledger||{}).forEach(arr=>{ (arr||[]).forEach(x=> cats.add(x.category||'Uncategorized')); }); const options=['<option value="all">All categories</option>', ...Array.from(cats).sort().map(c=> `<option value="${c}">${c}</option>`)]; sel.innerHTML=options.join(''); sel.value=current===''?'all':current; sel.onchange=()=> renderMonthlyLedger(); }
+    function renderMonthlyLedger(){ const body=$('#monthlyLedgerBody'); if(!body) return; setSelectedMonthIfNeeded(); const monthSel=$('#ledgerMonthSelect'); if(monthSel){ const months=Array.from(new Set([monthKey(), ...getLedgerMonths()])); monthSel.innerHTML=months.map(m=>`<option ${m===selectedMonth?'selected':''} value="${m}">${m}</option>`).join(''); monthSel.onchange=()=>{ selectedMonth=monthSel.value; renderMonthlyLedger(); }; }
+      populateLedgerAccountFilter(); populateLedgerCategoryFilter(); const acctFilter=$('#ledgerAccountFilter')?.value||'all'; const catFilter=$('#ledgerCategoryFilter')?.value||'all'; const key=selectedMonth; const allItems=(state.ledger[key]||[]).slice().sort((a,b)=> a.date.localeCompare(b.date)); const items=allItems.filter(x=> (acctFilter==='all'||String(x.accountId)===String(acctFilter)) && (catFilter==='all'||(x.category||'Uncategorized')===catFilter)); if(items.length===0){ body.innerHTML=`<div class="text-gray-500">No cleared payments recorded for ${key}${(acctFilter==='all'&&catFilter==='all')?'':' (filtered)'}.</div>`; $('#ledgerSummary').innerHTML=''; wireLedgerButtons(key, acctFilter, catFilter); return; } const total=items.reduce((s,x)=> s+Number(x.amount||0),0); const count=items.length; const avg=total/count; $('#ledgerSummary').innerHTML=`<div class="flex items-center gap-4"><span><strong>${count}</strong> cleared</span><span>Total: <strong>${money(total)}</strong></span><span>Avg: <strong>${money(avg)}</strong></span></div>`; body.innerHTML=items.map(x=>`<div class="flex justify-between items-center border-b py-1"><span>${x.date} • ${x.name} <span class="text-gray-500">(${x.accountName})</span> <span class="ml-2 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-100">${x.category||'Uncategorized'}</span></span><span class="flex items-center gap-2"><span class="font-semibold">${money(x.amount)}</span><button class="ledger-undo px-2 py-1 text-xs rounded bg-gray-200 hover:bg-gray-300" data-idx="${allItems.indexOf(x)}">Undo</button></span></div>`).join(''); wireLedgerButtons(key, acctFilter, catFilter); }
+    function wireLedgerButtons(key, acctFilter, catFilter){ const body=$('#monthlyLedgerBody'); if(body){ body.querySelectorAll('.ledger-undo').forEach(btn=>{ btn.onclick=()=>{ const idx=Number(btn.getAttribute('data-idx')); unclearLedgerItem(key, idx); }; }); } const exportBtn=$('#exportLedgerCsvBtn'); if(exportBtn){ exportBtn.onclick=()=> exportLedgerCSV(key, acctFilter, catFilter); } const undoAllBtn=$('#undoAllBtn'); if(undoAllBtn){ undoAllBtn.onclick=()=> undoAllForMonth(key, acctFilter, catFilter); } }
+    function unclearLedgerItem(month, idx){ const arr=state.ledger[month]||[]; const item=arr[idx]; if(!item) return; const acct=state.accounts[item.accountId]; if(acct){ acct.balance=Number(acct.balance||0)+Number(item.amount||0); } arr.splice(idx,1); state.ledger[month]=arr; save(); renderExpenses(); renderAccountCards(); refreshKPIs(); refreshAllCharts(); renderMonthlyLedger(); }
+    function undoAllForMonth(month, acctFilter='all', catFilter='all'){ const items=(state.ledger[month]||[]); const toUndo=items.filter(x=> (acctFilter==='all'||String(x.accountId)===String(acctFilter)) && (catFilter==='all'||(x.category||'Uncategorized')===catFilter)); if(toUndo.length===0) return; if(!confirm(`Undo ${toUndo.length} cleared entr${toUndo.length>1?'ies':'y'} for ${month}${(acctFilter==='all'&&catFilter==='all')?'':' (filtered)'}? This will refund the amounts to the linked account balances.`)) return; state.ledger[month]=items.filter(x=>{ const match=toUndo.includes(x); if(match){ const acct=state.accounts[x.accountId]; if(acct){ acct.balance=Number(acct.balance||0)+Number(x.amount||0); } } return !match; }); save(); renderExpenses(); renderAccountCards(); refreshKPIs(); refreshAllCharts(); renderMonthlyLedger(); }
+    function exportLedgerCSV(month, acctFilter='all', catFilter='all'){ const rows=[['Date','Expense','Category','Amount','Account']]; const items=(state.ledger[month]||[]).filter(x=> (acctFilter==='all'||String(x.accountId)===String(acctFilter)) && (catFilter==='all'||(x.category||'Uncategorized')===catFilter)); items.forEach(x=> rows.push([x.date, x.name, x.category||'Uncategorized', Number(x.amount||0).toFixed(2), x.accountName])); const csv=rows.map(r=> r.map(v=> '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('
+'); const blob=new Blob([csv],{type:'text/csv'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=`ledger-${month}${acctFilter==='all'?'':('-acct-'+acctFilter)}${catFilter==='all'?'':('-cat-'+catFilter)}.csv`; a.click(); URL.revokeObjectURL(url); }
+
+    // KPIs & Charts
+    function refreshKPIs(){ const totalBalance=Object.values(state.accounts).reduce((s,a)=>s+Number(a.balance||0),0); const totalExpenses=state.expenses.reduce((s,e)=>s+Number(e.amount||0),0); const applied=state.expenses.filter(e=>e.applied).reduce((s,e)=>s+Number(e.amount||0),0); const net=totalBalance - applied; $('#totalBalance').textContent=money(totalBalance); $('#totalExpensesCard').textContent=money(totalExpenses); $('#appliedExpensesCard').textContent=money(applied); const netEl=$('#netBalance'); netEl.textContent=money(net); netEl.className='text-2xl font-bold ' + (net<0?'text-red-600':(net<500?'text-orange-600':'text-green-600')); presetDailyInput(); }
+    let balanceChart, expenseChart, dailyChart;
+    function initCharts(){ if(typeof Chart==='undefined'){ setTimeout(initCharts, 200); return; } const bEl=$('#balanceChart'); const eEl=$('#expenseChart'); const dEl=$('#dailyChart'); if(!bEl||!eEl||!dEl){ setTimeout(initCharts, 100); return; }
+      const balanceCtx=bEl.getContext('2d'); const expenseCtx=eEl.getContext('2d'); const dailyCtx=dEl.getContext('2d'); if(balanceChart){ try{ balanceChart.destroy(); }catch{} } if(expenseChart){ try{ expenseChart.destroy(); }catch{} } if(dailyChart){ try{ dailyChart.destroy(); }catch{} }
+      balanceChart=new Chart(balanceCtx,{ type:'doughnut', data:{ labels:[], datasets:[{ data:[], backgroundColor:['#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6'], borderWidth:0 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' }}}});
+      expenseChart=new Chart(expenseCtx,{ type:'pie', data:{ labels:[], datasets:[{ data:[], backgroundColor:['#EF4444','#F59E0B','#10B981','#3B82F6','#8B5CF6','#F97316','#06B6D4','#84CC16','#A855F7','#22C55E'], borderWidth:0 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ boxWidth:12, font:{ size:10 }}}}}});
+      dailyChart=new Chart(dailyCtx,{ type:'line', data:{ labels:[], datasets:[{ data:[], fill:false, tension:0.25 }] }, options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false }}, scales:{ x:{ ticks:{ autoSkip:true, maxTicksLimit:7 }}, y:{ beginAtZero:false }}}});
+      refreshAllCharts(); window.addEventListener('resize', refreshAllCharts, { passive:true }); }
+    function refreshAllCharts(){ if(balanceChart && expenseChart){ const names=Object.values(state.accounts).map(a=>a.name); const bals=Object.values(state.accounts).map(a=>Number(a.balance||0)); balanceChart.data.labels=names; balanceChart.data.datasets[0].data=bals; balanceChart.update(); const byItemLabels=state.expenses.map(e=>e.name); const byItemData=state.expenses.map(e=>Number(e.amount||0)); expenseChart.data.labels=byItemLabels; expenseChart.data.datasets[0].data=byItemData; expenseChart.update(); } if(dailyChart){ const sorted=(state.dailyLog||[]).slice().sort((a,b)=> a.date.localeCompare(b.date)); const last=sorted.slice(-60); dailyChart.data.labels=last.map(e=> new Date(e.date+'T00:00:00').toLocaleDateString()); dailyChart.data.datasets[0].data=last.map(e=> Number(e.total||0)); dailyChart.update(); } }
+
+    // Daily Balance
+    function presetDailyInput(){ const inp=$('#dailyInput'); if(!inp) return; const totalBalance=Object.values(state.accounts).reduce((s,a)=>s+Number(a.balance||0),0); if(inp!==document.activeElement){ inp.value=totalBalance.toFixed(2); } }
+    function recordTodayDailyBalance(){ const v=parseFloat($('#dailyInput').value); const total=isNaN(v)?Object.values(state.accounts).reduce((s,a)=>s+Number(a.balance||0),0):v; const d=todayISO(); const idx=state.dailyLog.findIndex(e=> e.date===d); if(idx>=0) state.dailyLog[idx].total=total; else state.dailyLog.push({date:d, total}); if(state.dailyLog.length>365){ state.dailyLog=state.dailyLog.slice(-365); } save(); refreshAllCharts(); }
+
+    // Export / Reset
+    function exportData(){ const blob=new Blob([JSON.stringify({ accounts: state.accounts, expenses: state.expenses, dailyLog: state.dailyLog, ledger: state.ledger }, null, 2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='cashflow-manager-data.json'; a.click(); URL.revokeObjectURL(url); }
+    function resetAll(){ if(!confirm('Reset all data?')) return; localStorage.removeItem(STORAGE_KEY); location.reload(); }
+
+    // Wire events
+    function wire(){ $('#currentDate').textContent=new Date().toLocaleDateString(); $('#settingsBtn').addEventListener('click', openSettings); $('#closeSettings').addEventListener('click', closeSettings); $('#addTab').addEventListener('click', ()=>switchTab('add')); $('#manageTab').addEventListener('click', ()=>switchTab('manage')); $('#createAcctBtn').addEventListener('click', addNewAccount); $('#saveEditBtn').addEventListener('click', saveEditAccount); $('#closeEdit').addEventListener('click', closeEdit); $('#addExpenseBtn').addEventListener('click', addExpense); $('#includeAllBtn').addEventListener('click', applyAllExpenses); $('#excludeAllBtn').addEventListener('click', clearAllExpenses); document.querySelectorAll('.dash-btn').forEach(btn=> btn.addEventListener('click', ()=> switchDashboard(btn.dataset.dash))); $('#exportBtn').addEventListener('click', exportData); $('#resetBtn').addEventListener('click', resetAll); $('#saveDailyBtn').addEventListener('click', recordTodayDailyBalance); }
+
+    // Init
+    window.addEventListener('load', ()=>{ load(); wire(); renderAccountsList(); renderAccountCards(); renderExpenses(); refreshKPIs(); updateExpenseAccountOptions(); renderMonthlyLedger(); initCharts(); presetDailyInput(); });
+
+    // Manage tab list renderer
+    function renderAccountsList(){ const container=$('#accountsList'); if(!container) return; container.innerHTML=''; const ids=Object.keys(state.accounts); if(ids.length===0){ container.innerHTML='<div class="text-center py-8 text-gray-500">No accounts yet.</div>'; return; } ids.forEach(id=>{ const a=state.accounts[id]; const row=document.createElement('div'); row.className='bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center justify-between'; row.innerHTML=`<div><div class="text-lg font-semibold">${a.name} <span class="text-xs px-2 py-0.5 rounded-full ${getTypeColorClass(a.type)}">${a.type}</span></div><div class="text-sm text-gray-500">${a.bankName} • ${a.accountNumber} ${a.routingNumber?('• Routing '+a.routingNumber):''}</div><div class="text-xs text-gray-400">Balance: ${money(a.balance)}</div></div><div class="flex gap-2"><button onclick="openEditAccount(${id})" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm">Edit</button><button onclick="deleteAccount(${id})" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm">Delete</button></div>`; container.appendChild(row); }); }
+  </script>
+</body>
+</html>
